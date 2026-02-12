@@ -1,50 +1,100 @@
-import { View, TextInput, Button, Text } from 'react-native';
-import { useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Player } from '@/types/Player';
-import uuid from 'react-native-uuid';
+import {
+  View,
+  Text,
+  TextInput,
+  Button,
+  StyleSheet,
+  Alert,
+} from "react-native";
+import { useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Player } from "../types";
+import { Picker } from "@react-native-picker/picker";
 
-const GBP_TO_EUR = 1.17;
+export default function Add() {
+  const [name, setName] = useState("");
+  const [foot, setFoot] = useState("เท้าขวา");
+  const [price, setPrice] = useState("");
+  const [nation, setNation] = useState("");
+  const [image, setImage] = useState("");
 
-export default function AddPlayer() {
-  const [name, setName] = useState('');
-  const [foot, setFoot] = useState<'ซ้าย' | 'ขวา' | 'สองเท้า'>('ขวา');
-  const [price, setPrice] = useState('');
-  const [country, setCountry] = useState('');
-  const [imageUri, setImageUri] = useState('');
+  const convertToEuro = (pound: number) => {
+    return (pound * 1.17).toFixed(2); // อัตราแปลงตัวอย่าง
+  };
 
   const savePlayer = async () => {
+    if (!name || !price) {
+      Alert.alert("กรุณากรอกข้อมูลให้ครบ");
+      return;
+    }
+
     const newPlayer: Player = {
-      id: uuid.v4().toString(),
+      id: Date.now().toString(),
       name,
       foot,
-      country,
-      imageUri,
-      priceGBP: Number(price),
-      priceEUR: Number(price) * GBP_TO_EUR,
+      pricePound: price,
+      priceEuro: convertToEuro(Number(price)),
+      nation,
+      image,
     };
 
-    const data = await AsyncStorage.getItem('players');
-    const players = data ? JSON.parse(data) : [];
+    const oldData = await AsyncStorage.getItem("players");
+    const players = oldData ? JSON.parse(oldData) : [];
+
     players.push(newPlayer);
 
-    await AsyncStorage.setItem('players', JSON.stringify(players));
-    alert('เพิ่มข้อมูลสำเร็จ');
+    await AsyncStorage.setItem("players", JSON.stringify(players));
+    Alert.alert("บันทึกสำเร็จ");
   };
 
   return (
-    <View style={{ padding: 16 }}>
-      <TextInput placeholder="ชื่อนักเตะ" onChangeText={setName} />
-      <TextInput placeholder="ทีมชาติ" onChangeText={setCountry} />
-      <TextInput placeholder="ราคา (GBP)" keyboardType="numeric" onChangeText={setPrice} />
-      <TextInput placeholder="ลิงก์รูปภาพ" onChangeText={setImageUri} />
+    <View style={styles.container}>
+      <Text style={styles.title}>เพิ่มข้อมูลนักเตะ</Text>
 
-      <Text>ถนัดเท้า</Text>
-      <Button title="ซ้าย" onPress={() => setFoot('ซ้าย')} />
-      <Button title="ขวา" onPress={() => setFoot('ขวา')} />
-      <Button title="สองเท้า" onPress={() => setFoot('สองเท้า')} />
+      <TextInput
+        placeholder="ชื่อนักเตะ"
+        style={styles.input}
+        onChangeText={setName}
+      />
 
-      <Button title="บันทึกนักเตะ" onPress={savePlayer} />
+      <Picker selectedValue={foot} onValueChange={setFoot}>
+        <Picker.Item label="เท้าขวา" value="เท้าขวา" />
+        <Picker.Item label="เท้าซ้าย" value="เท้าซ้าย" />
+        <Picker.Item label="สองเท้า" value="สองเท้า" />
+      </Picker>
+
+      <TextInput
+        placeholder="ราคา (£)"
+        keyboardType="numeric"
+        style={styles.input}
+        onChangeText={setPrice}
+      />
+
+      <TextInput
+        placeholder="ทีมชาติ"
+        style={styles.input}
+        onChangeText={setNation}
+      />
+
+      <TextInput
+        placeholder="ลิงก์รูปภาพ"
+        style={styles.input}
+        onChangeText={setImage}
+      />
+
+      <Button title="บันทึก" onPress={savePlayer} />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: { flex: 1, padding: 15 },
+  title: { fontSize: 20, fontWeight: "bold", marginBottom: 10 },
+  input: {
+    borderWidth: 1,
+    borderColor: "#ccc",
+    padding: 8,
+    marginBottom: 10,
+    borderRadius: 8,
+  },
+});
